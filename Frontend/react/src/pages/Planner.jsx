@@ -3,7 +3,8 @@ import React, { useState, useEffect } from 'react'
 export default function Planner() {
   const [formData, setFormData] = useState({
     region: '',
-    lastCrop: ''
+    lastCrop: '',
+    years: '3'
   })
   const [sensorData, setSensorData] = useState(null)
   const [sensorConnected, setSensorConnected] = useState(false)
@@ -86,7 +87,8 @@ export default function Planner() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           region: formData.region,
-          lastCrop: formData.lastCrop
+          lastCrop: formData.lastCrop,
+          years: formData.years
         })
       })
 
@@ -178,6 +180,16 @@ export default function Planner() {
               <option value="Oilseeds">Oilseeds</option>
             </select>
           </label>
+
+          <label>
+            Rotation Duration
+            <select name="years" value={formData.years} onChange={handleChange} required>
+              <option value="2">2 Years</option>
+              <option value="3">3 Years</option>
+              <option value="4">4 Years</option>
+              <option value="5">5 Years</option>
+            </select>
+          </label>
         </form>
 
         <div className="predict-buttons">
@@ -255,6 +267,20 @@ export default function Planner() {
               <li key={index}>{insight}</li>
             ))}
           </ul>
+
+          {prediction.rotation_plan && prediction.rotation_plan.length > 0 && (
+            <>
+              <h4 style={{ marginTop: 24 }}>🗓️ {prediction.rotation_plan.length}-Year Rotation Plan</h4>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {prediction.rotation_plan.map((step, idx) => (
+                  <div key={idx} style={{ padding: '12px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', borderLeft: '4px solid #3b82f6' }}>
+                    <div style={{ fontWeight: 'bold', marginBottom: '4px' }}>{step.year}: <span style={{ color: '#3b82f6' }}>{step.crop}</span></div>
+                    <div style={{ fontSize: '0.9em', opacity: 0.8 }}>{step.reason}</div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

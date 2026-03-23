@@ -175,9 +175,9 @@ def get_sensor_data():
     return jsonify(reading)
 
 
-def generate_rotation_plan(region, current_recommendation):
+def generate_rotation_plan(region, current_recommendation, years=3):
     """
-    Generate a 3-year crop rotation plan based on the first recommendation.
+    Generate a multi-year crop rotation plan based on the first recommendation.
     Sequence logic: Cereals (Rice/Wheat) -> Legumes (Pulses) -> Others (Oilseeds/Millets)
     """
     categories = {
@@ -209,25 +209,23 @@ def generate_rotation_plan(region, current_recommendation):
     except ValueError:
         idx = 2 # Default to Others
 
-    # Year 2
-    cat2 = sequence[(idx + 1) % 3]
-    crop2 = categories[cat2][0]
-    reason2 = "Legumes fix nitrogen" if cat2 == 'Legumes' else "Prevents pest buildup"
-    plan.append({
-        'year': 'Year 2 (Future)',
-        'crop': crop2,
-        'reason': reason2 + " following " + cat1 + "."
-    })
-
-    # Year 3
-    cat3 = sequence[(idx + 2) % 3]
-    crop3 = categories[cat3][0]
-    reason3 = "Breaks disease cycles" if cat3 == 'Others' else "Restores nutrient balance"
-    plan.append({
-        'year': 'Year 3 (Future)',
-        'crop': crop3,
-        'reason': reason3 + " after " + cat2 + "."
-    })
+    prev_cat = cat1
+    for i in range(2, years + 1):
+        curr_cat = sequence[(idx + i - 1) % 3]
+        crop = categories[curr_cat][0]
+        if curr_cat == 'Legumes':
+            reason = "Legumes fix nitrogen"
+        elif curr_cat == 'Others':
+            reason = "Breaks disease cycles"
+        else:
+            reason = "Restores nutrient balance"
+            
+        plan.append({
+            'year': f'Year {i} (Future)',
+            'crop': crop,
+            'reason': reason + f" after {prev_cat}."
+        })
+        prev_cat = curr_cat
 
     return plan
 
@@ -272,7 +270,8 @@ def sensor_predict():
         result['sensor_data'] = sensor_vals
         
         # Add multi-year plan
-        result['rotation_plan'] = generate_rotation_plan(data['region'], result['primary_recommendation'])
+        years = int(data.get('years', 3))
+        result['rotation_plan'] = generate_rotation_plan(data['region'], result['primary_recommendation'], years)
 
         return jsonify(result)
 
@@ -315,7 +314,8 @@ def predict_crop():
         result['insights'] = insights
         
         # Add multi-year plan
-        result['rotation_plan'] = generate_rotation_plan(region, result['primary_recommendation'])
+        years = int(data.get('years', 3))
+        result['rotation_plan'] = generate_rotation_plan(region, result['primary_recommendation'], years)
 
         return jsonify(result)
 
